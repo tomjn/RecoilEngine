@@ -1412,7 +1412,7 @@ int LuaSyncedRead::GetHeadingFromVector(lua_State* L)
  */
 int LuaSyncedRead::GetVectorFromHeading(lua_State* L)
 {
-	const short int h = (short int)luaL_checknumber(L, 1);
+	const short int h = FloatToHeadingWrapped(luaL_checknumber(L, 1));
 	const float3& vec = ::GetVectorFromHeading(h);
 	lua_pushnumber(L, vec.x);
 	lua_pushnumber(L, vec.z);
@@ -1437,7 +1437,7 @@ int LuaSyncedRead::GetFacingFromHeading(lua_State* L)
  */
 int LuaSyncedRead::GetHeadingFromFacing(lua_State* L)
 {
-	lua_pushnumber(L, ::GetHeadingFromFacing(luaL_checknumber(L, 1)));
+	lua_pushnumber(L, ::GetHeadingFromFacing(spring::SyncedFloatToInt(luaL_checknumber(L, 1))));
 	return 1;
 }
 
