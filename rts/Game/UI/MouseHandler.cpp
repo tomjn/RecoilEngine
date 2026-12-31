@@ -315,10 +315,11 @@ void CMouseHandler::SetButtonEmulated(int button, bool pressed)
 
 	// fire only on an effective (physical-or-emulated) edge, so a real press
 	// underneath an emulated one doesn't produce a duplicate event
+	const int windowY = lasty + globalRendering->viewWindowOffsetY;
 	if (pressed && !wasDown) {
-		MousePress(lastx, lasty, button);
+		MousePress(lastx, windowY, button);
 	} else if (!pressed && wasDown && !physicalDown) {
-		MouseRelease(lastx, lasty, button);
+		MouseRelease(lastx, windowY, button);
 	}
 }
 
@@ -695,6 +696,13 @@ void CMouseHandler::DrawSelectionBox() const
 	sh.Disable();
 }
 
+// lastx and lasty have their vertical origin at the top of the view, which in dual screen
+// mode can be below the top of the window. SDL and mouseInput count from the window.
+static int2 ViewToWindowPos(int2 pos)
+{
+	return {pos.x, pos.y + globalRendering->viewWindowOffsetY};
+}
+
 int2 CMouseHandler::GetViewMouseCenter() const
 {
 	return {
@@ -813,7 +821,7 @@ void CMouseHandler::Update()
 	if (!globalRendering->active)
 		return;
 
-	mouseInput->SetPos(viewMouseCenter);
+	mouseInput->SetPos(ViewToWindowPos(viewMouseCenter));
 }
 
 
@@ -828,7 +836,7 @@ void CMouseHandler::WarpMouse(int x, int y)
 
 	// WarpPos temporarily hides the SDL cursor on Wayland. Rebind the hardware
 	// cursor during the next update, after SDL has processed the warp.
-	rebindCursorAfterWarp |= mouseInput->SetWarpPos({lastx, lasty});
+	rebindCursorAfterWarp |= mouseInput->SetWarpPos(ViewToWindowPos({lastx, lasty}));
 }
 
 
@@ -874,7 +882,7 @@ void CMouseHandler::HideMouse()
 	lasty = viewMouseCenter.y;
 
 	mouseInput->SetWMMouseCursor(nullptr);
-	mouseInput->SetPos(viewMouseCenter);
+	mouseInput->SetPos(ViewToWindowPos(viewMouseCenter));
 }
 
 
@@ -893,7 +901,7 @@ void CMouseHandler::ToggleMiddleClickScroll()
 		const int2 cursorPos = GetViewMouseCenter();
 		lastx = cursorPos.x;
 		lasty = cursorPos.y;
-		mouseInput->SetWarpPos(cursorPos);
+		mouseInput->SetWarpPos(ViewToWindowPos(cursorPos));
 		UpdateCursorCameraDir();
 	}
 }
